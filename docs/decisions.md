@@ -524,7 +524,11 @@
   speech), one language-independent model; region ends lag by up to ~0.25 s, so a cut placed exactly at `end` is
   conservative, not early. Real-speech accuracy rests on the engine's own published evaluation, not on this
   repository's fixtures.
-- Versions: `vad` `algorithm_version` "1". Contract `@1` additive: one tool, one kind, one `provides` entry,
+- End of the input: the last window is usually not full. It is zero-padded for the model and `analysed_seconds` counts
+  the real samples, so no audio is dropped. A region still open there (fewer than `min_silence_duration` of silence
+  after it) runs to the end of the audio, as the engine's own rule has it. Both since `algorithm_version` "2"; "1"
+  dropped up to 32 ms and ended such a region at the first low window.
+- Versions: `vad` `algorithm_version` "1" (now "2", see above). Contract `@1` additive: one tool, one kind, one `provides` entry,
   parameters, `execution.optional_extras`; the `operations[].executable` vocabulary stays `ffprobe` / `ffmpeg` (the
   model runs in-process). CI installs `.[vad]` on every job so the model path is exercised on Linux, Windows and
   macOS; the integration tests fail, not skip, when the extra is missing.

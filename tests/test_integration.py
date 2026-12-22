@@ -745,6 +745,21 @@ def test_speech_regions_f1_over_music_and_noise(media, tmp_path):
         assert 0.4 < d["speech_share"] < 0.55, (key, d["speech_share"])
 
 
+def test_speech_regions_measure_the_last_partial_window(media, tmp_path):
+    """speech.wav cut inside its first utterance, 100 samples into a 512-sample window: nothing of the end is dropped."""
+    _require_vad()
+    import wave
+    samples = 62 * 512 + 100
+    cut = tmp_path / "cut.wav"
+    with wave.open(str(media["speech"]), "rb") as src, wave.open(str(cut), "wb") as dst:
+        assert src.getframerate() == 16000
+        dst.setparams(src.getparams())
+        dst.writeframes(src.readframes(samples))
+    d = run(engine(tmp_path), cut, "speech_regions")["data"]
+    assert d["window_count"] == 63 and abs(d["analysed_seconds"] - samples / 16000) < 0.001
+    assert d["region_count"] == 1 and d["regions"][0]["end"] == d["analysed_seconds"] and d["trailing_non_speech"] == 0.0
+
+
 def test_speech_regions_music_alone_is_not_speech(media, tmp_path):
     _require_vad()
     d = run(engine(tmp_path), media["music"], "speech_regions")["data"]

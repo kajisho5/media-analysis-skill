@@ -2,8 +2,8 @@
 """Write or check contract/contract.json, this Skill's machine-readable contract as a committed file.
 
 The file holds exactly the bytes of `media-analysis contract --json` (unchanged), so the contract of any
-commit or release tag can be read with `git show <tag>:contract/contract.json`, without
-installing or running this repository's code.
+commit or release tag that has the file (v0.1.20 and later) can be read with
+`git show <tag>:contract/contract.json`, without installing or running this repository's code.
 
     python contract/generate.py           # regenerate the file after changing the contract
     python contract/generate.py --check   # exit 1 when the committed file is out of date (CI)
