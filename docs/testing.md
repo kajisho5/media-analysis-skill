@@ -2,7 +2,7 @@
 
 ```text
 pip install -e ".[vad,events]" pytest
-python -m pytest -q               # 231 tests: unit + contract + integration + evals + release + timebase vectors
+python -m pytest -q               # 233 tests: unit + contract + integration + evals + release + timebase vectors
 python evals/run.py               # 21 measurement eval cases with expected values and tolerances
 python evals/contract_evals.py    # 17 contract eval cases
 ```

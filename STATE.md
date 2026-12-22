@@ -106,6 +106,7 @@ against the code, a command run or the GitHub API on that date; anything that co
 - No other caller found in the sibling checkouts; whether anything outside them calls it is **unverified**.
 
 ## Tests and CI
+- `python -m pytest -q`: **233 passed** locally on 2026-12-22 (one unit and one integration test for the end of the input in `speech_regions`, ADR-035).
 - `python -m pytest -q`: **217 tests** on 2026-11-20 (ADR-040 adds `picture_quality`: four unit tests and one integration test).
 - `python -m pytest -q`: **177 passed** locally on 2026-11-20 (with `tests/test_timebase_vectors.py`, ADR-038).
 - `python -m pytest -q`: **165 passed** locally on 2026-11-13 (Python 3.11, FFmpeg 6.1.1, onnxruntime 1.31.1, Linux) —

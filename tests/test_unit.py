@@ -905,6 +905,20 @@ def test_speech_segment_hysteresis_min_durations_and_pad():
     assert segment([0.1] * 50, 0.5, 0.25, 0.1, 0.03) == [] and segment([], 0.5, 0.25, 0.1, 0.03) == []
 
 
+def test_speech_segment_at_the_end_of_the_input():
+    from media_analysis.analyzers.vad import FRAME_SECONDS, segment
+    f = FRAME_SECONDS
+    # 2 low windows (0.064 s < 0.1 s) before the input ends: the silence is not confirmed, the region runs to the end
+    open_end = segment([0.9] * 10 + [0.1] * 2, 0.5, 0.25, 0.1, 0.0)
+    assert [(r["start"], r["end"]) for r in open_end] == [(0.0, round(12 * f, 4))]
+    closed = segment([0.9] * 10 + [0.1] * 4, 0.5, 0.25, 0.1, 0.0)
+    assert [(r["start"], r["end"]) for r in closed] == [(0.0, round(10 * f, 4))]
+    # a last window that is only partly audio: the region ends with the audio, padded or not, and counts its real length
+    for pad in (0.0, 0.03):
+        assert segment([0.9] * 10, 0.5, 0.25, 0.1, pad, length=9 * f + 0.01)[0]["end"] == round(9 * f + 0.01, 4)
+    assert segment([0.9] * 8, 0.5, 8 * f, 0.1, 0.0, length=7 * f + 0.01) == []
+
+
 def test_speech_summary_share_and_longest_pause():
     from media_analysis.analyzers.vad import summarise as speech_summary
     regs = [{"start": 1.0, "end": 2.0, "duration": 1.0}, {"start": 2.5, "end": 4.0, "duration": 1.5}, {"start": 6.0, "end": 7.0, "duration": 1.0}]

@@ -99,10 +99,11 @@ class SileroVad:
 
 
 def segment(probs: Sequence[float], threshold: float, min_speech: float, min_silence: float, pad: float,
-            frame: float = FRAME_SECONDS) -> List[Dict[str, Any]]:
+            frame: float = FRAME_SECONDS, length: Optional[float] = None) -> List[Dict[str, Any]]:
     """Speech regions from per-window probabilities (pure function, no model). Each region: start / end in seconds
     (padded, clamped to the analysed length, overlapping ones merged), duration, mean and max probability of the
-    windows it covers before padding."""
+    windows it covers before padding. `length` is the analysed length in seconds when the last window is only partly
+    audio (default: every window is full)."""
     release = max(0.01, threshold - RELEASE_GAP)
     n = len(probs)
     runs: List[Tuple[int, int]] = []
@@ -122,9 +123,9 @@ def segment(probs: Sequence[float], threshold: float, min_speech: float, min_sil
                 runs.append((start, low))
                 start, low = None, None
     if start is not None:
-        runs.append((start, low if low is not None else n))
-    runs = [(a, b) for a, b in runs if (b - a) * frame >= min_speech - 1e-9]
-    total = n * frame
+        runs.append((start, n))        # the input ends before min_silence has passed: nothing closed the region
+    total = n * frame if length is None else length
+    runs = [(a, b) for a, b in runs if min(total, b * frame) - a * frame >= min_speech - 1e-9]
     regions: List[Dict[str, Any]] = []
     for a, b in runs:
         s, e = max(0.0, a * frame - pad), min(total, b * frame + pad)
@@ -164,7 +165,7 @@ def unknown(reason: str, missing: List[str]) -> Dict[str, Any]:
 
 class VadAnalyzer(Analyzer):
     id = "vad"
-    algorithm_version = "1"
+    algorithm_version = "2"   # 2: the last partial window is measured, a region open at the end runs to the end
     supported_kinds = ("speech_regions",)
     required_capabilities = ("ffprobe", "ffmpeg")
 
@@ -203,11 +204,19 @@ class VadAnalyzer(Analyzer):
                 "-vn", "-sn", "-dn", "-af", ",".join(chain), "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "-acodec", "pcm_f32le", "-"]
         ctx.record("ffmpeg", f"decode audio stream {parameters['stream']} to 16 kHz mono float for the voice-activity model")
         probs: List[float] = []
-        r = stream_records(argv, ctx.timeout, WINDOW * 4, lambda rec: probs.append(vad.window(rec)))
+        samples = 0
+
+        def feed(rec: bytes) -> None:
+            nonlocal samples
+            samples += len(rec) // 4
+            probs.append(vad.window(rec.ljust(WINDOW * 4, b"\0")))      # the last window may be short: zero-padded, as the engine does
+
+        r = stream_records(argv, ctx.timeout, WINDOW * 4, feed, keep_tail=True)
         if r.returncode != 0:
             raise AnalysisError("ANALYSIS_FAILED", "audio decode for voice activity failed", {"stderr_tail": "\n".join(r.stderr.strip().splitlines()[-5:])})
-        analysed = len(probs) * FRAME_SECONDS
-        regions = segment(probs, parameters["threshold"], parameters["min_speech_duration"], parameters["min_silence_duration"], parameters["speech_pad"])
+        analysed = samples / SAMPLE_RATE
+        regions = segment(probs, parameters["threshold"], parameters["min_speech_duration"], parameters["min_silence_duration"], parameters["speech_pad"],
+                          length=analysed)
         data = {"status": "MEASURED", **summarise(regions, analysed), **common,
                 "analysed_seconds": round(analysed, 4), "window_seconds": FRAME_SECONDS, "window_count": len(probs),
                 "threshold": parameters["threshold"], "release_threshold": round(max(0.01, parameters["threshold"] - RELEASE_GAP), 4),

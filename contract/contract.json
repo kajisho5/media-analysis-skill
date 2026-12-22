@@ -822,7 +822,7 @@
       "tool_id": "media-analysis/vad",
       "skill_id": "media-analysis",
       "version": "0.3.1",
-      "algorithm_version": "1",
+      "algorithm_version": "2",
       "description": "Speech regions of one audio stream from a voice-activity model (optional extra 'vad'; UNKNOWN without it): time ranges with probability, speech share, longest pause",
       "required_capabilities": [
         "ffprobe",

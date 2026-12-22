@@ -251,7 +251,8 @@ caller's retry policy: `FATAL` (never retry unchanged), `RETRYABLE` (bounded ret
 ## Versioning
 
 `contract/contract.json` is the same contract committed as a file (byte for byte the `media-analysis contract --json` output),
-so any release's contract is `git show vX.Y.Z:contract/contract.json`, with nothing installed or run. Regenerate it
+so the contract of any release from v0.1.20 on (the first tag that has the file) is
+`git show vX.Y.Z:contract/contract.json`, with nothing installed or run. Regenerate it
 with `python contract/generate.py` after a contract change: a test fails when it is stale, and the release workflow
 regenerates it after the version bump.
 
