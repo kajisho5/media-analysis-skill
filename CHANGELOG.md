@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.1 - 2026-12-22
+
+- ci: cancel a pull request's superseded test run (#51) (59570b9)
+- Roadmap: tick step 11 (the agent plans speech regions for long inputs, video-production-agent #224) (#50) (58ec86e)
+
 ## v0.3.0 - 2026-11-26
 
 - feat: follow: incremental silence / scene measurement on a file still being written (ADR-041) (#48) (703d0a4)
